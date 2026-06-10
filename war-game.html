@@ -2,812 +2,878 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>IRON DOMINION — World at War</title>
+<title>War of Nations — Real-Time</title>
 <style>
-  :root{
-    --bg:#0b0e1a; --panel:#141a2e; --panel2:#1b2240; --line:#2a3458;
-    --text:#e8ecff; --dim:#8a93b8; --gold:#ffd24a; --danger:#ff4d6d; --ok:#3ddc84;
-  }
-  *{box-sizing:border-box; margin:0; padding:0; user-select:none;}
-  body{
-    background:radial-gradient(1200px 800px at 30% 20%, #141c3a 0%, var(--bg) 60%);
-    color:var(--text); font-family:"Segoe UI", system-ui, sans-serif;
-    height:100vh; overflow:hidden; display:flex; flex-direction:column;
-  }
-  /* ---------- top bar ---------- */
-  #topbar{
-    display:flex; align-items:center; gap:14px; padding:10px 18px;
-    background:linear-gradient(180deg,#1a2142,#11162c);
-    border-bottom:1px solid var(--line); box-shadow:0 2px 18px #0008;
-  }
-  #title{font-size:20px; font-weight:800; letter-spacing:3px;
-    background:linear-gradient(90deg,#5ad0ff,#a78bfa,#ff7ab0);
-    -webkit-background-clip:text; background-clip:text; color:transparent;}
-  .stat{display:flex; align-items:center; gap:6px; font-size:14px;
-    background:#0d1226; border:1px solid var(--line); padding:6px 12px; border-radius:20px;}
-  .stat b{font-size:15px}
-  #endturn{
-    margin-left:auto; cursor:pointer; font-weight:800; font-size:14px; letter-spacing:1px;
-    padding:10px 26px; border:none; border-radius:24px; color:#08101f;
-    background:linear-gradient(90deg,#5ad0ff,#7df0c0);
-    box-shadow:0 0 18px #5ad0ff55; transition:transform .1s, box-shadow .2s;
-  }
-  #endturn:hover{transform:scale(1.05); box-shadow:0 0 28px #5ad0ff99;}
-  #endturn:active{transform:scale(.97);}
-  #endturn:disabled{filter:grayscale(1); cursor:wait;}
-  /* ---------- layout ---------- */
-  #main{flex:1; display:flex; min-height:0;}
-  #mapwrap{flex:1; position:relative; overflow:hidden;}
-  #map{width:100%; height:100%; display:block; cursor:pointer;}
-  /* ---------- side panel ---------- */
-  #side{
-    width:350px; background:linear-gradient(180deg,var(--panel),#0e1326);
-    border-left:1px solid var(--line); display:flex; flex-direction:column; min-height:0; overflow-y:auto;
-  }
-  #side::-webkit-scrollbar{width:6px;} #side::-webkit-scrollbar-thumb{background:#2a3458; border-radius:3px;}
-  .sec{padding:12px 14px; border-bottom:1px solid var(--line); flex-shrink:0;}
-  .sec h3{font-size:11px; letter-spacing:2px; color:var(--dim); margin-bottom:8px; text-transform:uppercase;}
-  #selinfo{min-height:80px; font-size:13px;}
-  #selinfo .cellname{font-size:16px; font-weight:700;}
-  .btnrow{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;}
-  button.act{
-    cursor:pointer; border:1px solid var(--line); background:var(--panel2); color:var(--text);
-    padding:7px 12px; border-radius:8px; font-size:12.5px; font-weight:600; transition:all .15s;
-  }
-  button.act:hover:not(:disabled){border-color:#5ad0ff; background:#22305e; box-shadow:0 0 10px #5ad0ff44;}
-  button.act:disabled{opacity:.35; cursor:not-allowed;}
-  button.act.gold{border-color:#6b5a1e;} button.act.gold:hover:not(:disabled){border-color:var(--gold); box-shadow:0 0 10px #ffd24a44;}
-  button.act.red{border-color:#5e2533;} button.act.red:hover:not(:disabled){border-color:var(--danger); box-shadow:0 0 10px #ff4d6d44;}
-  /* tech rows */
-  .trow{display:flex; align-items:center; gap:8px; font-size:12.5px; padding:5px 0;}
-  .trow .tname{width:104px; font-weight:700;}
-  .pips{display:flex; gap:3px;}
-  .pip{width:10px; height:10px; border-radius:3px; background:#222b4d; border:1px solid var(--line);}
-  .pip.on{background:linear-gradient(135deg,#5ad0ff,#7df0c0); border-color:#5ad0ff; box-shadow:0 0 6px #5ad0ff66;}
-  .trow button{margin-left:auto;}
-  /* nations list */
-  #nations{display:flex; flex-direction:column; gap:7px;}
-  .nat{
-    display:flex; align-items:center; gap:9px; padding:7px 9px; border-radius:9px;
-    background:#10162e; border:1px solid var(--line); font-size:12.5px; cursor:pointer; transition:all .15s;
-  }
-  .nat:hover{border-color:#5ad0ff66;}
-  .nat .dot{width:13px; height:13px; border-radius:50%; flex-shrink:0; box-shadow:0 0 8px currentColor;}
-  .nat .nm{font-weight:700; width:86px;}
-  .nat .rel{font-size:11px; color:var(--dim);}
-  .nat .status{margin-left:auto; font-size:10px; font-weight:800; letter-spacing:1px; padding:2px 8px; border-radius:10px;}
-  .st-war{background:#4a1622; color:#ff7a93;} .st-ally{background:#123a2a; color:#5cf0a8;}
-  .st-peace{background:#1c2547; color:#9fb0e8;} .st-truce{background:#3a3214; color:#ffd24a;} .st-dead{background:#222; color:#666;}
-  .nat.dead{opacity:.45; filter:grayscale(.6);}
-  /* log */
-  #logwrap{flex:1; min-height:140px; display:flex; flex-direction:column;}
-  #log{flex:1; overflow-y:auto; padding:10px 14px; font-size:12px; line-height:1.55; display:flex; flex-direction:column; gap:3px;}
-  #log::-webkit-scrollbar{width:6px;} #log::-webkit-scrollbar-thumb{background:#2a3458; border-radius:3px;}
-  .lg{opacity:0; animation:fadein .4s forwards; border-left:2px solid transparent; padding-left:8px;}
-  .lg.battle{border-color:var(--danger);} .lg.diplo{border-color:#a78bfa;} .lg.econ{border-color:var(--gold);} .lg.good{border-color:var(--ok);} .lg.event{border-color:#5ad0ff;}
-  @keyframes fadein{to{opacity:1}}
-  /* toast banner */
-  #toast{
-    position:absolute; top:18px; left:50%; transform:translateX(-50%) translateY(-90px);
-    padding:12px 28px; border-radius:14px; font-weight:800; font-size:15px; letter-spacing:.5px;
-    background:linear-gradient(90deg,#1a2142ee,#26204bee); border:1px solid #5ad0ff77;
-    box-shadow:0 8px 38px #000a, 0 0 22px #5ad0ff33; transition:transform .45s cubic-bezier(.2,1.4,.4,1);
-    pointer-events:none; z-index:30; text-align:center;
-  }
-  #toast.show{transform:translateX(-50%) translateY(0);}
-  /* floating combat text */
-  .float{
-    position:absolute; font-weight:900; font-size:15px; pointer-events:none; z-index:20;
-    text-shadow:0 2px 6px #000; animation:floatup 1.3s forwards;
-  }
-  @keyframes floatup{0%{opacity:0; transform:translateY(6px) scale(.7)} 15%{opacity:1; transform:translateY(0) scale(1.15)} 100%{opacity:0; transform:translateY(-46px) scale(1)}}
-  /* hexes */
-  .hex{stroke:#0b0e1a; stroke-width:2.5; transition:filter .2s;}
-  .hex.sea{pointer-events:none;}
-  .hex.sel{stroke:#fff; stroke-width:3.5; filter:drop-shadow(0 0 10px #fff8);}
-  .hex.target{stroke:#ff4d6d; stroke-width:3; filter:drop-shadow(0 0 8px #ff4d6daa); cursor:crosshair;}
-  .hex.movable{stroke:#3ddc84; stroke-width:3; filter:drop-shadow(0 0 8px #3ddc8488);}
-  .hex.siege{animation:siegepulse 1.6s infinite;}
-  @keyframes siegepulse{0%,100%{filter:none}50%{filter:drop-shadow(0 0 12px #ff4d6dcc) brightness(1.15)}}
-  .hex.flash{animation:flash .5s;}
-  @keyframes flash{0%,100%{filter:none} 40%{filter:brightness(2.4) drop-shadow(0 0 16px #fff)}}
-  .army-lbl{font-size:14px; font-weight:800; fill:#fff; text-anchor:middle; pointer-events:none; text-shadow:0 1px 3px #000;}
-  .terr-ico{font-size:11px; text-anchor:middle; pointer-events:none; opacity:.9;}
-  .cap-star{pointer-events:none;}
-  /* front lines */
-  .frontline{stroke-width:4; stroke-dasharray:7 6; fill:none; animation:march .9s linear infinite; opacity:.9; pointer-events:none;}
-  @keyframes march{to{stroke-dashoffset:-13}}
-  .frontmark{cursor:pointer;}
-  .frontmark circle{animation:fmpulse 1.6s infinite;}
-  @keyframes fmpulse{0%,100%{stroke-width:2.5}50%{stroke-width:4.5}}
-  .frontmark text{pointer-events:none;}
-  /* modal */
-  #modal{position:absolute; inset:0; background:#060814dd; display:none; align-items:center; justify-content:center; z-index:50;}
-  #modal.show{display:flex;}
-  #modalbox{background:linear-gradient(180deg,#1b2347,#10152c); border:1px solid #5ad0ff55; border-radius:18px;
-    padding:38px 48px; text-align:center; box-shadow:0 0 60px #5ad0ff33; max-width:480px;}
-  #modalbox h1{font-size:30px; margin-bottom:12px; letter-spacing:2px;}
-  #modalbox p{color:var(--dim); margin-bottom:22px; font-size:14px; line-height:1.6;}
-  #modalbox button{cursor:pointer; font-weight:800; padding:11px 30px; border:none; border-radius:22px;
-    background:linear-gradient(90deg,#5ad0ff,#a78bfa); color:#08101f; font-size:14px;}
-  #hint{position:absolute; bottom:14px; left:14px; font-size:11.5px; color:var(--dim);
-    background:#0d1226cc; padding:8px 14px; border-radius:10px; border:1px solid var(--line); z-index:10; line-height:1.5; max-width:430px;}
-  /* responsive: stack map above panel on narrow screens */
-  @media (max-width: 900px){
-    body{overflow-y:auto;}
-    #main{flex-direction:column; overflow-y:auto;}
-    #mapwrap{flex:none; height:56vh; min-height:340px;}
-    #side{width:100%; border-left:none; border-top:1px solid var(--line); flex:none; overflow:visible;}
-    #logwrap{max-height:240px;}
-    #topbar{flex-wrap:wrap; gap:8px;}
-    #hint{display:none;}
-  }
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#1a1a2e;color:#e0e0e0;font-family:'Segoe UI',sans-serif;overflow:hidden;user-select:none}
+#ui{display:flex;height:100vh;width:100vw}
+#sidebar{width:260px;min-width:260px;background:#12122a;border-right:1px solid #2a2a4a;display:flex;flex-direction:column;overflow:hidden}
+#map-wrap{flex:1;position:relative;overflow:hidden}
+svg#map{width:100%;height:100%;display:block}
+
+.sbar-hdr{background:#1e1e3e;padding:6px 10px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#7090cc;border-bottom:1px solid #2a2a4a;flex-shrink:0}
+.sbar-body{padding:8px 10px}
+
+#nat-panel{border-bottom:1px solid #2a2a4a;flex-shrink:0}
+#nat-name{font-size:16px;font-weight:700;margin-bottom:4px}
+#nat-stats{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:11px;color:#aac}
+.stat-lbl{color:#778;font-size:10px}
+
+#speed-bar{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid #2a2a4a;align-items:center;flex-shrink:0}
+#speed-bar button{flex:1;padding:4px 2px;border:1px solid #3a3a6a;background:#1e1e3e;color:#ccd;border-radius:4px;cursor:pointer;font-size:12px;transition:background .15s}
+#speed-bar button.active{background:#4a4aaa;color:#fff;border-color:#7070ee}
+#speed-bar button:hover{background:#2a2a5a}
+
+#weather-bar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid #2a2a4a;font-size:12px;flex-shrink:0}
+#weather-icon{font-size:18px}
+#weather-name{color:#aac;font-weight:600}
+#weather-fx{color:#778;font-size:10px}
+
+#sel-panel{border-bottom:1px solid #2a2a4a;flex-shrink:0}
+#sel-name{font-size:14px;font-weight:700;margin-bottom:4px}
+#sel-owner{font-size:11px;margin-bottom:6px}
+#sel-stats{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:11px;margin-bottom:6px}
+.morale-bar{height:5px;background:#333;border-radius:3px;margin-bottom:6px}
+.morale-fill{height:100%;border-radius:3px;transition:width .3s}
+
+#act-area{display:flex;flex-direction:column;gap:4px;padding:6px 10px;border-bottom:1px solid #2a2a4a}
+#act-area button{padding:5px 8px;border:1px solid #3a4a6a;background:#1a2a4a;color:#9be;border-radius:4px;cursor:pointer;font-size:11px;text-align:left;transition:background .15s}
+#act-area button:hover:not(:disabled){background:#2a3a6a}
+#act-area button:disabled{opacity:.35;cursor:default}
+#act-area button.danger{border-color:#6a3a3a;background:#3a1a1a;color:#e88}
+#act-area button.danger:hover:not(:disabled){background:#5a2a2a}
+
+#deploy-wrap{padding:4px 10px 8px;border-bottom:1px solid #2a2a4a;display:none;flex-shrink:0}
+#deploy-wrap label{font-size:10px;color:#778;display:block;margin-bottom:2px}
+#deploy-row{display:flex;align-items:center;gap:6px}
+#deploy-slider{flex:1;accent-color:#5ad0ff;cursor:pointer}
+#deploy-val{font-size:12px;color:#9be;min-width:28px;text-align:right}
+#unit-btns{display:flex;gap:4px;margin-top:6px}
+#unit-btns button{flex:1;padding:4px 2px;font-size:10px;border:1px solid #3a3a6a;background:#1e1e3e;color:#ccd;border-radius:3px;cursor:pointer}
+#unit-btns button.active{background:#3a5a8a;border-color:#5a8aee;color:#fff}
+#deploy-cancel{margin-top:4px;width:100%;padding:3px;font-size:10px;border:1px solid #6a3a3a;background:#3a1a1a;color:#e88;border-radius:3px;cursor:pointer}
+
+#scroll-area{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+#scroll-area::-webkit-scrollbar{width:4px}
+#scroll-area::-webkit-scrollbar-track{background:#12122a}
+#scroll-area::-webkit-scrollbar-thumb{background:#3a3a6a;border-radius:2px}
+
+#events-list{font-size:10px;padding:4px 8px}
+.ev{padding:2px 0;border-bottom:1px solid #1e1e3e;line-height:1.4}
+.ev .evt{color:#778;margin-right:4px}
+.ev.ev-war{color:#f88}
+.ev.ev-peace{color:#8f8}
+.ev.ev-cap{color:#ff8}
+.ev.ev-gen{color:#a8f}
+
+#tip{position:fixed;pointer-events:none;background:rgba(10,10,30,.92);border:1px solid #3a3a7a;border-radius:5px;padding:6px 10px;font-size:11px;max-width:180px;display:none;z-index:999;line-height:1.5}
+
+.tech-item{display:flex;justify-content:space-between;align-items:center;padding:3px 10px;font-size:10px;border-bottom:1px solid #1e1e3e}
+.tech-item .tname{color:#aac;flex:1}
+.tech-item button{padding:1px 6px;font-size:9px;border:1px solid #3a5a3a;background:#1a3a1a;color:#8e8;border-radius:3px;cursor:pointer;white-space:nowrap}
+.tech-item button:disabled{opacity:.35;cursor:default}
+.tech-item .tdone{color:#5d5;font-size:10px}
+
+.gen-item{display:flex;justify-content:space-between;align-items:center;padding:3px 10px;font-size:10px}
+.gen-item .gname{color:#c9a}
+.gen-item .gloc{color:#778;font-size:9px}
+
+.dip-item{display:flex;justify-content:space-between;align-items:center;padding:2px 10px;font-size:10px}
+.dip-item .dname{color:#aac}
+.at-war{color:#f88}
+.at-peace{color:#8f8}
+
+#gameover{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:1000;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+#gameover h1{font-size:48px;font-weight:900}
+#gameover p{font-size:18px;color:#ccc}
+#gameover button{padding:12px 32px;font-size:16px;background:#2a4a8a;border:2px solid #5a7aee;color:#fff;border-radius:8px;cursor:pointer}
 </style>
 </head>
 <body>
-
-<div id="topbar">
-  <div id="title">⚔ IRON DOMINION</div>
-  <div class="stat">📅 Turn <b id="ui-turn">1</b></div>
-  <div class="stat">💰 <b id="ui-gold" style="color:var(--gold)">0</b> <span style="color:var(--dim)" id="ui-income"></span></div>
-  <div class="stat">⚡ <b id="ui-ap">3</b>/3</div>
-  <div class="stat">🏰 <b id="ui-terr">0</b></div>
-  <div class="stat">⚔ <b id="ui-fronts" style="color:var(--danger)">0</b> fronts</div>
-  <button id="endturn">END TURN ➤</button>
-</div>
-
-<div id="main">
-  <div id="mapwrap">
-    <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
-    <div id="toast"></div>
-    <div id="hint">🖱 Click your province → <b style="color:#ff4d6d">red</b> hex opens a <b>FRONT</b> — battles rage each turn until one side breaks.<br>
-      Send more troops into an active front the same way. Click a ⚔ marker to inspect or retreat.<br>
-      🌲 forest / ⛰ mountain boost defense · 💎 mines boost income · 🏰 forts dig you in.</div>
-    <div id="modal"><div id="modalbox"><h1 id="m-title"></h1><p id="m-text"></p><button onclick="location.reload()">PLAY AGAIN</button></div></div>
-  </div>
-  <div id="side">
-    <div class="sec"><h3>Selected</h3><div id="selinfo"><span style="color:var(--dim)">Nothing selected.</span></div></div>
-    <div class="sec"><h3>Military R&amp;D</h3><div id="tech"></div></div>
-    <div class="sec"><h3>World Powers — Diplomacy</h3><div id="nations"></div></div>
-    <div id="logwrap" class="sec" style="border-bottom:none; padding:0;">
-      <h3 style="padding:12px 14px 0;">War Report</h3><div id="log"></div>
+<div id="ui">
+  <div id="sidebar">
+    <div id="nat-panel">
+      <div class="sbar-hdr">Your Nation</div>
+      <div class="sbar-body">
+        <div id="nat-name">—</div>
+        <div id="nat-stats">
+          <span class="stat-lbl">Gold</span><span id="s-gold">0</span>
+          <span class="stat-lbl">Troops</span><span id="s-troops">0</span>
+          <span class="stat-lbl">Provinces</span><span id="s-provs">0</span>
+          <span class="stat-lbl">Income</span><span id="s-income">0</span>
+        </div>
+      </div>
+    </div>
+    <div id="speed-bar">
+      <span style="font-size:10px;color:#778;margin-right:2px">SPD</span>
+      <button id="sp0" onclick="setSpeed(0)">⏸</button>
+      <button id="sp1" onclick="setSpeed(1)" class="active">▶</button>
+      <button id="sp2" onclick="setSpeed(2)">▶▶</button>
+      <button id="sp3" onclick="setSpeed(4)">▶▶▶</button>
+    </div>
+    <div id="weather-bar">
+      <span id="weather-icon">☀</span>
+      <span id="weather-name">Clear</span>
+      <span id="weather-fx">combat×1.00</span>
+    </div>
+    <div id="sel-panel" class="sbar-body" style="display:none">
+      <div id="sel-name">—</div>
+      <div id="sel-owner">—</div>
+      <div id="sel-stats">
+        <span class="stat-lbl">Armies</span><span id="ss-arm">0</span>
+        <span class="stat-lbl">Fort</span><span id="ss-fort">No</span>
+        <span class="stat-lbl">Terrain</span><span id="ss-terr">—</span>
+        <span class="stat-lbl">Supply</span><span id="ss-sup">OK</span>
+      </div>
+      <div style="font-size:10px;color:#778;margin-bottom:2px">Morale</div>
+      <div class="morale-bar"><div class="morale-fill" id="morale-fill"></div></div>
+      <div id="act-area"></div>
+    </div>
+    <div id="deploy-wrap">
+      <label>Troops to deploy</label>
+      <div id="deploy-row">
+        <input id="deploy-slider" type="range" min="1" max="100" value="50">
+        <span id="deploy-val">50</span>
+      </div>
+      <div id="unit-btns">
+        <button id="ub-inf" class="active" onclick="selUnitType('inf')">⚔ Inf</button>
+        <button id="ub-cav" onclick="selUnitType('cav')">🐎 Cav</button>
+        <button id="ub-art" onclick="selUnitType('art')">💣 Art</button>
+      </div>
+      <button id="deploy-cancel" onclick="cancelDeploy()">✕ Cancel</button>
+    </div>
+    <div id="scroll-area">
+      <div class="sbar-hdr">Technology</div>
+      <div id="tech-list"></div>
+      <div class="sbar-hdr">Generals <span id="gen-hire-btn" style="float:right;cursor:pointer;color:#a8f;font-size:10px" onclick="hireGeneral()">+ Hire (150g)</span></div>
+      <div id="gen-list"></div>
+      <div class="sbar-hdr">Diplomacy</div>
+      <div id="dip-list"></div>
+      <div class="sbar-hdr">Events</div>
+      <div id="events-list"></div>
     </div>
   </div>
+  <div id="map-wrap">
+    <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+</div>
+<div id="tip"></div>
+<div id="gameover">
+  <h1 id="go-title">Victory!</h1>
+  <p id="go-msg">You have conquered the world.</p>
+  <button onclick="location.reload()">New Game</button>
 </div>
 
 <script>
-"use strict";
-/* ====================== CONFIG ====================== */
-const COLS=11, ROWS=7, HEX=42;
-const NATIONS=[
-  {id:0,name:"Azuria",   color:"#38b6ff", isPlayer:true},
-  {id:1,name:"Crimsonia",color:"#ff4d5e", aggression:.85, loyalty:.3},
-  {id:2,name:"Verdantis",color:"#3ddc84", aggression:.35, loyalty:.8},
-  {id:3,name:"Solheim",  color:"#ffb340", aggression:.55, loyalty:.55},
-  {id:4,name:"Violetta", color:"#b07aff", aggression:.45, loyalty:.65},
-  {id:5,name:"Umbra",    color:"#ff7ab0", aggression:.7,  loyalty:.4},
+// ─── Constants ────────────────────────────────────────────────────────────────
+const COLS=13,ROWS=8,HEX=40;
+const TICK_MS=120;
+const MARCH_TICKS=24;
+const INCOME_TICKS=20;
+const AI_TICKS=22;
+const RECRUIT_TICKS=18;
+const WEATHER_TICKS=280;
+const SUPPLY_TICKS=45;
+const MORALE_TICK=60;
+
+const SQRT3=Math.sqrt(3);
+const TERR={
+  plains:{label:'Plains',def:1.0,spd:1.0,color:'#3a6a2a',border:'#4a8a3a'},
+  forest:{label:'Forest',def:1.4,spd:0.7,color:'#1e4a1e',border:'#2a7a2a'},
+  mountain:{label:'Mountain',def:1.7,spd:0.45,color:'#5a5a6a',border:'#7a7a8a'},
+  river:{label:'River',def:0.9,spd:0.65,color:'#2a5a8a',border:'#3a7aaa'},
+  desert:{label:'Desert',def:0.85,spd:0.8,color:'#8a7a3a',border:'#aaa050'},
+  swamp:{label:'Swamp',def:1.1,spd:0.5,color:'#3a5a3a',border:'#4a7a4a'},
+};
+const TERR_LIST=Object.keys(TERR);
+const UNIT={
+  inf:{label:'Infantry',icon:'⚔',cost:35,add:4,spd:1.0,atk:1.0},
+  cav:{label:'Cavalry',icon:'🐎',cost:55,add:3,spd:1.8,atk:1.25},
+  art:{label:'Artillery',icon:'💣',cost:65,add:3,spd:0.6,atk:1.5,siege:1.5},
+};
+const WEATHER_LIST=[
+  {id:'clear',name:'Clear',icon:'☀',combatMod:1.0,spdMod:1.0},
+  {id:'rain',name:'Rain',icon:'🌧',combatMod:0.85,spdMod:0.8},
+  {id:'storm',name:'Storm',icon:'⛈',combatMod:0.65,spdMod:0.55},
+  {id:'snow',name:'Snow',icon:'❄',combatMod:0.75,spdMod:0.6},
+  {id:'fog',name:'Fog',icon:'🌫',combatMod:0.9,spdMod:0.85},
 ];
-const REL_NAMES=[[-100,"Hatred"],[-50,"Hostile"],[-15,"Cold"],[15,"Neutral"],[50,"Friendly"],[80,"Devoted"]];
-const RECRUIT_COST=45, GIFT_COST=80, FORT_COST=70;
-const TECH_COST=[80,150,240];
-const TECH_DEF={atk:{ico:"⚔",name:"Weapons",desc:"+12% attack /lv"},def:{ico:"🛡",name:"Doctrine",desc:"+12% defense /lv"},eco:{ico:"💰",name:"Economy",desc:"+15% income /lv"}};
-const TERRAIN={plain:{def:1,ico:""},forest:{def:1.15,ico:"🌲"},mountain:{def:1.3,ico:"⛰"},mine:{def:1,ico:"💎"}};
+const TECH_TREE=[
+  {id:'fort',name:'Fortification',cost:120,desc:'Forts cheaper'},
+  {id:'supply',name:'Supply Lines',cost:100,desc:'Attrition -50%'},
+  {id:'cavalry',name:'Cavalry Tac.',cost:130,desc:'Cav atk +20%'},
+  {id:'siege',name:'Siege Eng.',cost:150,desc:'Art siege ×2'},
+  {id:'morale',name:'War Morale',cost:110,desc:'Morale regen ×2'},
+  {id:'intel',name:'Intelligence',cost:90,desc:'See enemy troops'},
+];
+const NAT_COLORS=['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6','#1abc9c','#e67e22','#e91e8c'];
+const NAT_NAMES=['Valdoria','Krethon','Embury','Solante','Norrheim','Praxis','Caelum','Fenrath'];
+const GEN_NAMES=['Aldric','Bran','Cedric','Davan','Erek','Falken','Gorn','Holt','Ivan','Jorek','Kael','Lorn'];
+const PFXS=['Al','Bren','Cal','Del','Er','Fal','Gar','Hel','Ith','Jor','Keth','Lan','Mar','Nor'];
+const SFXS=['ton','wick','mere','vale','ford','hold','burg','fell','moor','crest','haven','gate','bridge','cross'];
 
-/* ====================== STATE ====================== */
-let cells=[], nations=[], fronts=[], frontSeq=0;
-let turn=1, ap=3, selected=null, selFront=null, busy=false, gameOver=false;
-const rnd=(a,b)=>a+Math.random()*(b-a);
-const ri=(a,b)=>Math.floor(rnd(a,b+1));
-const player=()=>nations[0];
+// ─── State ────────────────────────────────────────────────────────────────────
+let cells=[],nations=[],armies=[],battles=[],events=[];
+let tick=0,speed=1,accum=0,lastTs=0,gameOver=false;
+let selId=null,deployAmt=50,unitType='inf';
+let deployMode=false,deploySource=null;
+let weather=WEATHER_LIST[0],weatherTimer=0;
+let armySeq=0,battleSeq=0;
+const PLAYER=0;
 
-/* odd-q offset neighbors */
-const DIR_EVEN=[[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[0,1]];
-const DIR_ODD =[[1,1],[1,0],[0,-1],[-1,0],[-1,1],[0,1]];
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function rand(n){return Math.floor(Math.random()*n)}
+function choose(arr){return arr[rand(arr.length)]}
+function dist(a,b){return Math.hypot(a.cx-b.cx,a.cy-b.cy)}
+function randProvName(){return PFXS[rand(PFXS.length)]+SFXS[rand(SFXS.length)]}
+
+// ─── Hex Geometry ─────────────────────────────────────────────────────────────
+function hexCX(col,row){return SQRT3*HEX*(col+(row%2)*0.5)+SQRT3*HEX*0.5}
+function hexCY(row){return HEX*1.5*row+HEX}
+function hexPts(cx,cy){
+  const p=[];
+  for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);p.push(`${(cx+HEX*Math.cos(a)).toFixed(1)},${(cy+HEX*Math.sin(a)).toFixed(1)}`)}
+  return p.join(' ')
+}
+const DIR_EVEN=[[1,0],[0,-1],[-1,-1],[-1,0],[-1,1],[0,1]];
+const DIR_ODD=[[1,0],[1,-1],[0,-1],[-1,0],[0,1],[1,1]];
 function neighbors(c){
-  const dirs=c.col%2===0?DIR_EVEN:DIR_ODD;
-  return dirs.map(([dc,dr])=>cells.find(x=>x.col===c.col+dc&&x.row===c.row+dr&&!x.sea)).filter(Boolean);
+  const dirs=c.row%2===0?DIR_EVEN:DIR_ODD;
+  return dirs.map(([dc,dr])=>cellAt(c.col+dc,c.row+dr)).filter(Boolean);
 }
+function cellAt(col,row){return cells.find(c=>c.col===col&&c.row===row)||null}
 
-/* ====================== MAP GEN ====================== */
-function genMap(){
-  for(let col=0;col<COLS;col++)for(let row=0;row<ROWS;row++){
-    const cx=70+HEX*1.5*col, cy=64+HEX*Math.sqrt(3)*(row+(col%2?0.5:0));
-    const ecol=Math.min(col,COLS-1-col)/(COLS/2), erow=Math.min(row,ROWS-1-row)/(ROWS/2);
-    const sea=(ecol+erow)<0.42+Math.random()*0.35;
-    cells.push({id:cells.length,col,row,cx,cy,sea,owner:-1,armies:0,capital:false,fort:false,terrain:"plain"});
+// ─── Map Generation ───────────────────────────────────────────────────────────
+function buildMap(){
+  cells=[];
+  let id=0;
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      const sea=(r===0||r===ROWS-1||c===0||c===COLS-1);
+      cells.push({
+        id:id++,col:c,row:r,
+        cx:hexCX(c,r),cy:hexCY(r),
+        sea,terrain:sea?null:choose(TERR_LIST),
+        owner:-1,armies:0,fort:false,
+        morale:80,supply:true,capital:false,
+        name:sea?'Sea':randProvName(),
+      });
+    }
   }
-  cells.forEach(c=>{if(!c.sea&&neighbors(c).length<2)c.sea=true;});
   const land=cells.filter(c=>!c.sea);
-  // terrain
-  for(const c of land){
-    const r=Math.random();
-    c.terrain=r<0.14?"forest":r<0.26?"mountain":r<0.34?"mine":"plain";
-  }
-  // seed capitals far apart
+  const N=NAT_NAMES.length;
   const caps=[];
-  NATIONS.forEach(n=>{
-    let best=null,bd=-1;
-    for(const c of land){
-      if(caps.includes(c))continue;
-      const d=caps.length?Math.min(...caps.map(k=>Math.hypot(k.cx-c.cx,k.cy-c.cy))):Math.hypot(c.cx-490,c.cy-300)+rnd(0,99);
-      if(d>bd){bd=d;best=c;}
+  for(let i=0;i<N;i++){
+    let best=null,bestD=0;
+    for(let t=0;t<40;t++){
+      const c=choose(land);
+      const d=caps.length?Math.min(...caps.map(x=>dist(x,c))):1e9;
+      if(d>bestD){bestD=d;best=c;}
     }
-    best.owner=n.id; best.capital=true; best.armies=6; best.terrain="plain"; caps.push(best);
-  });
-  let frontier=caps.slice();
-  while(frontier.length){
-    const next=[];
-    for(const c of frontier.sort(()=>Math.random()-.5)){
-      for(const nb of neighbors(c)) if(nb.owner===-1){nb.owner=c.owner; nb.armies=ri(2,4); next.push(nb);}
-    }
-    frontier=next;
+    caps.push(best);
+    best.capital=true;
   }
-  land.forEach(c=>{if(c.owner===-1){c.owner=ri(0,5); c.armies=2;}});
+  // flood fill territory
+  const queue=caps.map((c,i)=>({cell:c,nat:i,d:0}));
+  const vis=new Set(caps.map(c=>c.id));
+  while(queue.length){
+    queue.sort((a,b)=>a.d-b.d+(Math.random()-.5)*.8);
+    const {cell,nat,d}=queue.shift();
+    cell.owner=nat;cell.armies=3;
+    for(const nb of neighbors(cell)){
+      if(!nb.sea&&!vis.has(nb.id)){vis.add(nb.id);queue.push({cell:nb,nat,d:d+1});}
+    }
+  }
+  for(const c of land){
+    if(c.owner===-1){
+      let best=-1,bd=1e9;
+      caps.forEach((cap,i)=>{const d=dist(c,cap);if(d<bd){bd=d;best=i;}});
+      c.owner=best;c.armies=2;
+    }
+  }
 }
 
-/* ====================== NATION STATE ====================== */
-function initNations(){
-  nations=NATIONS.map(n=>({...n, gold:n.isPlayer?120:150, alive:true,
-    relation:n.isPlayer?100:ri(-10,25),
-    stance:n.isPlayer?"self":"peace", truceLeft:0,
-    warsAI:new Set(),
-    tech:{atk:0,def:0,eco:0},
+function buildNations(){
+  nations=NAT_NAMES.map((name,i)=>({
+    id:i,name,color:NAT_COLORS[i],
+    gold:120,
+    atWar:new Set(),allied:new Set(),
+    tech:new Set(),generals:[],
+    aiTimer:rand(AI_TICKS),recruitTimer:rand(RECRUIT_TICKS),
+    dead:false,
   }));
-}
-const terrOf=id=>cells.filter(c=>c.owner===id&&!c.sea);
-function incomeOf(id){
-  const base=terrOf(id).reduce((s,c)=>s+(c.capital?22:9)+(c.terrain==="mine"?7:0),0);
-  return Math.round(base*(1+0.15*nations[id].tech.eco));
+  nations[PLAYER].gold=200;
 }
 
-/* ====================== FRONTS ====================== */
-const frontsAt=toId=>fronts.filter(f=>f.toId===toId);
-const myFrontAt=(toId,nat)=>fronts.find(f=>f.toId===toId&&f.atkNat===nat);
-function openFront(from,to,natId){
-  const troops=from.armies-1; from.armies=1;
-  const f={id:frontSeq++, atkNat:natId, fromId:from.id, toId:to.id, troops, entrench:0, turns:0};
-  fronts.push(f);
-  return f;
+// ─── Army System ──────────────────────────────────────────────────────────────
+function spawnArmy(natId,fromId,toId,troops,type){
+  armies.push({id:armySeq++,natId,fromId,toId,troops,type,progress:0});
 }
-function dissolveFront(f,returnTroops){
-  fronts=fronts.filter(x=>x.id!==f.id);
-  if(selFront===f.id)selFront=null;
-  if(returnTroops&&f.troops>0){
-    const from=cells[f.fromId];
-    let home=(from.owner===f.atkNat)?from:neighbors(cells[f.toId]).filter(c=>c.owner===f.atkNat).sort((a,b)=>b.armies-a.armies)[0];
-    if(home){home.armies+=f.troops;return home;}
+
+// ─── Battle System ────────────────────────────────────────────────────────────
+function startBattle(cellId,atkNat,atkTroops,atkType){
+  const ex=battles.find(b=>b.cellId===cellId);
+  if(ex){if(ex.atkNat===atkNat){ex.atkTroops+=atkTroops;}return;}
+  battles.push({id:battleSeq++,cellId,atkNat,atkTroops,atkType,ticks:0});
+}
+
+function tickBattle(b){
+  const cell=cells[b.cellId];
+  if(!cell||cell.owner===b.atkNat){battles.splice(battles.indexOf(b),1);return;}
+  const atk=nations[b.atkNat],def=nations[cell.owner];
+  if(!atk||!def){battles.splice(battles.indexOf(b),1);return;}
+  b.ticks++;
+  const terr=TERR[cell.terrain]||TERR.plains;
+  const atkGen=atk.generals.some(g=>g.cell===b.cellId)?1.22:1.0;
+  const cavBonus=(b.atkType==='cav'&&atk.tech.has('cavalry'))?1.2:1.0;
+  const siegeBonus=(b.atkType==='art')?(atk.tech.has('siege')?2.0:1.5):1.0;
+  const unitAtk=UNIT[b.atkType]?.atk||1.0;
+  const moraleMod=0.6+0.4*(cell.morale/100);
+  const atkPow=b.atkTroops*unitAtk*atkGen*cavBonus*weather.combatMod;
+  const defPow=cell.armies*terr.def*(cell.fort?1.3:1.0)*moraleMod*weather.combatMod;
+  const defLoss=Math.max(1,Math.round(atkPow*siegeBonus*0.055));
+  const atkLoss=Math.max(1,Math.round(defPow*0.045));
+  cell.armies=Math.max(0,cell.armies-defLoss);
+  b.atkTroops=Math.max(0,b.atkTroops-atkLoss);
+  cell.morale=Math.max(0,cell.morale-2);
+  if(b.atkTroops<=0){
+    battles.splice(battles.indexOf(b),1);
+    addEvent(`${atk.name} repelled from ${cell.name}`,'ev-war');
+    return;
+  }
+  if(cell.armies<=0){
+    const prev=cell.owner;
+    // kill generals defending
+    def.generals=def.generals.filter(g=>{
+      if(g.cell===b.cellId){if(Math.random()<0.4)addEvent(`Gen. ${g.name} killed!`,'ev-gen');return false;}
+      return true;
+    });
+    cell.owner=b.atkNat;
+    cell.armies=Math.max(1,Math.floor(b.atkTroops*0.85));
+    cell.morale=30;
+    battles.splice(battles.indexOf(b),1);
+    addEvent(`${atk.name} captured ${cell.name}!`,'ev-cap');
+    checkElim(prev);checkVictory();
+  }
+}
+
+// ─── Supply & Morale ──────────────────────────────────────────────────────────
+function computeSupply(){
+  for(const c of cells)if(!c.sea)c.supply=false;
+  for(const n of nations){
+    if(n.dead)continue;
+    const cap=cells.find(c=>c.capital&&c.owner===n.id);
+    if(!cap)continue;
+    cap.supply=true;
+    const q=[cap],vis=new Set([cap.id]);
+    while(q.length){
+      const cur=q.shift();
+      for(const nb of neighbors(cur)){
+        if(!nb.sea&&nb.owner===n.id&&!vis.has(nb.id)){vis.add(nb.id);nb.supply=true;q.push(nb);}
+      }
+    }
+  }
+}
+
+function supplyAttrition(){
+  computeSupply();
+  const half=nations[PLAYER].tech.has('supply');
+  for(const c of cells){
+    if(!c.sea&&!c.supply&&c.armies>1)c.armies=Math.max(1,c.armies-(half?1:2));
+  }
+}
+
+function moraleRecovery(){
+  for(const c of cells){
+    if(!c.sea&&!battles.some(b=>b.cellId===c.id)){
+      const mult=nations[c.owner]?.tech.has('morale')?2:1;
+      c.morale=Math.min(100,c.morale+mult);
+    }
+  }
+}
+
+// ─── Income ───────────────────────────────────────────────────────────────────
+function incomeRate(natId){
+  return cells.filter(c=>c.owner===natId&&!c.sea).length*2+cells.filter(c=>c.owner===natId&&c.fort).length;
+}
+
+// ─── AI ───────────────────────────────────────────────────────────────────────
+function aiThink(n){
+  const mine=cells.filter(c=>c.owner===n.id&&!c.sea);
+  if(!mine.length){n.dead=true;return;}
+  // declare war
+  const nbEnemies=mine.flatMap(c=>neighbors(c).filter(nb=>!nb.sea&&nb.owner!==n.id&&nb.owner!==-1&&!n.atWar.has(nb.owner)&&!n.allied.has(nb.owner)));
+  if(nbEnemies.length&&Math.random()<0.015){
+    const tid=choose(nbEnemies).owner;
+    n.atWar.add(tid);nations[tid].atWar.add(n.id);
+    addEvent(`${n.name} declares war on ${nations[tid].name}!`,'ev-war');
+  }
+  // peace
+  for(const eid of [...n.atWar]){
+    const en=nations[eid];if(!en||en.dead){n.atWar.delete(eid);continue;}
+    if(Math.random()<0.005){n.atWar.delete(eid);en.atWar.delete(n.id);addEvent(`${n.name} & ${en.name} make peace.`,'ev-peace');}
+  }
+  // attack
+  for(const c of mine){
+    if(c.armies<3)continue;
+    const targets=neighbors(c).filter(nb=>!nb.sea&&n.atWar.has(nb.owner));
+    for(const tgt of targets){
+      if(armies.some(a=>a.natId===n.id&&a.toId===tgt.id))continue;
+      const score=(c.armies/Math.max(1,tgt.armies))*(tgt.fort?0.7:1.0);
+      if(score>0.85){
+        const send=Math.max(2,Math.floor(c.armies*0.55));
+        c.armies-=send;
+        spawnArmy(n.id,c.id,tgt.id,send,choose(['inf','inf','inf','cav','art']));
+        break;
+      }
+    }
+  }
+}
+
+function aiRecruit(n){
+  if(n.dead||n.gold<35)return;
+  const mine=cells.filter(c=>c.owner===n.id&&!c.sea&&c.supply);
+  if(!mine.length)return;
+  const front=mine.filter(c=>neighbors(c).some(nb=>!nb.sea&&n.atWar.has(nb.owner)));
+  const pool=front.length?front:mine;
+  const c=choose(pool);
+  c.armies+=4;n.gold-=35;
+}
+
+// ─── Events ───────────────────────────────────────────────────────────────────
+function addEvent(msg,cls=''){
+  events.unshift({msg,cls,t:tick});
+  if(events.length>100)events.pop();
+}
+
+// ─── Elimination / Victory ───────────────────────────────────────────────────
+function checkElim(natId){
+  if(natId===PLAYER)return;
+  if(!cells.some(c=>c.owner===natId&&!c.sea)){nations[natId].dead=true;addEvent(`${nations[natId].name} eliminated!`,'ev-war');}
+}
+
+function checkVictory(){
+  const alive=nations.filter(n=>!n.dead&&cells.some(c=>c.owner===n.id&&!c.sea));
+  if(alive.length===1&&alive[0].id===PLAYER){gameOver=true;showGameOver('Victory!','You conquered the world!');}
+  if(!cells.some(c=>c.owner===PLAYER&&!c.sea)){gameOver=true;nations[PLAYER].dead=true;showGameOver('Defeated!','Your nation has fallen.');}
+}
+
+function showGameOver(title,msg){
+  document.getElementById('go-title').textContent=title;
+  document.getElementById('go-msg').textContent=msg;
+  document.getElementById('gameover').style.display='flex';
+}
+
+// ─── Main Tick ────────────────────────────────────────────────────────────────
+function gameTick(){
+  tick++;
+  // weather change
+  weatherTimer++;
+  if(weatherTimer>=WEATHER_TICKS){
+    weatherTimer=0;weather=choose(WEATHER_LIST);
+    addEvent(`Weather: ${weather.name}`);updateWeatherUI();
+  }
+  // income
+  if(tick%INCOME_TICKS===0){for(const n of nations)if(!n.dead)n.gold+=incomeRate(n.id);}
+  // attrition
+  if(tick%SUPPLY_TICKS===0)supplyAttrition();
+  // morale
+  if(tick%MORALE_TICK===0)moraleRecovery();
+  // march armies
+  for(const a of armies.slice()){
+    const src=cells[a.fromId],dst=cells[a.toId];
+    if(!dst){armies.splice(armies.indexOf(a),1);continue;}
+    const terrSpd=TERR[dst.terrain]?.spd||1.0;
+    const unitSpd=UNIT[a.type]?.spd||1.0;
+    a.progress+=terrSpd*unitSpd*weather.spdMod;
+    if(a.progress>=MARCH_TICKS){
+      armies.splice(armies.indexOf(a),1);
+      if(dst.owner===a.natId){
+        dst.armies+=a.troops;
+      } else if(dst.owner===-1){
+        dst.owner=a.natId;dst.armies=a.troops;dst.morale=50;
+      } else {
+        startBattle(dst.id,a.natId,a.troops,a.type);
+      }
+    }
+  }
+  // battles
+  for(const b of battles.slice())tickBattle(b);
+  // AI
+  for(const n of nations){
+    if(n.dead||n.id===PLAYER)continue;
+    if(--n.aiTimer<=0){n.aiTimer=AI_TICKS+rand(10);aiThink(n);}
+    if(--n.recruitTimer<=0){n.recruitTimer=RECRUIT_TICKS+rand(8);aiRecruit(n);}
+  }
+  // random events
+  if(tick%250===0&&Math.random()<0.35){
+    const n=choose(nations.filter(x=>!x.dead));
+    n.gold+=60;if(n.id===PLAYER)addEvent('Trade windfall! +60g','ev-gen');
+  }
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+let svgEl;
+function render(ts){
+  let html='';
+  // cells
+  for(const c of cells){
+    if(c.sea){html+=`<polygon points="${hexPts(c.cx,c.cy)}" fill="#0d2a4a" stroke="#0a1a3a" stroke-width="1"/>`;continue;}
+    const nat=c.owner>=0?nations[c.owner]:null;
+    const fill=nat?(nat.color+'bb'):'#3a3a3a';
+    const inBattle=battles.some(b=>b.cellId===c.id);
+    const stroke=c.id===selId?'#ffffff':inBattle?'#ff4400':(TERR[c.terrain]?.border||'#444');
+    const sw=c.id===selId?3:inBattle?2:1.5;
+    html+=`<polygon id="h${c.id}" points="${hexPts(c.cx,c.cy)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" style="cursor:pointer"/>`;
+    if(c.fort)html+=`<text x="${c.cx+11}" y="${c.cy-11}" font-size="11" pointer-events="none">🏰</text>`;
+    if(c.capital)html+=`<circle cx="${c.cx}" cy="${c.cy-17}" r="4" fill="${nat?nat.color:'#888'}" stroke="#fff" stroke-width="1.2" pointer-events="none"/>`;
+    if(!c.supply&&c.owner===PLAYER)html+=`<text x="${c.cx-11}" y="${c.cy-17}" font-size="9" fill="#ff8844" pointer-events="none">✂</text>`;
+    const showTroops=c.owner===PLAYER||nations[PLAYER]?.tech.has('intel')||c.owner===-1;
+    if(c.armies>0)html+=`<text x="${c.cx}" y="${c.cy+4}" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke" pointer-events="none">${showTroops?c.armies:'?'}</text>`;
+    html+=`<text x="${c.cx}" y="${c.cy+15}" text-anchor="middle" font-size="7" fill="rgba(255,255,255,.5)" pointer-events="none">${c.name}</text>`;
+  }
+  // marching armies
+  const interp=Math.min(1,accum/TICK_MS);
+  for(const a of armies){
+    const src=cells[a.fromId],dst=cells[a.toId];
+    if(!src||!dst)continue;
+    const stepPerTick=(UNIT[a.type]?.spd||1.0)*(TERR[dst.terrain]?.spd||1.0)*weather.spdMod;
+    const t=Math.min(1,(a.progress+interp*stepPerTick)/MARCH_TICKS);
+    const x=src.cx+(dst.cx-src.cx)*t;
+    const y=src.cy+(dst.cy-src.cy)*t;
+    const col=nations[a.natId]?.color||'#fff';
+    const ico=UNIT[a.type]?.icon||'⚔';
+    html+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="${col}" stroke="#fff" stroke-width="1.5" opacity=".9" pointer-events="none"/>`;
+    html+=`<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" font-size="9" pointer-events="none">${ico}</text>`;
+    html+=`<text x="${x.toFixed(1)}" y="${(y-12).toFixed(1)}" text-anchor="middle" font-size="8" fill="#fff" stroke="#000" stroke-width="1.5" paint-order="stroke" pointer-events="none">${a.troops}</text>`;
+  }
+  // battle pulses
+  for(const b of battles){
+    const c=cells[b.cellId];if(!c)continue;
+    const p=Math.sin(ts/120)*0.5+0.5;
+    const r=(14+p*5).toFixed(1);
+    html+=`<circle cx="${c.cx}" cy="${c.cy}" r="${r}" fill="none" stroke="#ff4400" stroke-width="${(1.5+p).toFixed(1)}" opacity="${(0.5+p*0.5).toFixed(2)}" pointer-events="none"/>`;
+    html+=`<text x="${c.cx}" y="${c.cy-22}" text-anchor="middle" font-size="13" pointer-events="none">⚔</text>`;
+  }
+  // generals
+  for(const n of nations){
+    for(const g of n.generals){
+      const c=cells[g.cell];if(!c)continue;
+      html+=`<text x="${(c.cx-13).toFixed(1)}" y="${(c.cy-11).toFixed(1)}" font-size="10" pointer-events="none">🎖</text>`;
+    }
+  }
+  svgEl.innerHTML=html;
+  // bind events
+  for(const c of cells){
+    if(c.sea)continue;
+    const el=svgEl.getElementById('h'+c.id);
+    if(el){
+      el.addEventListener('click',()=>onHexClick(c.id));
+      el.addEventListener('mousemove',(e)=>showTip(e,c));
+      el.addEventListener('mouseleave',()=>{document.getElementById('tip').style.display='none';});
+    }
+  }
+}
+
+// ─── Tooltip ──────────────────────────────────────────────────────────────────
+function showTip(e,c){
+  const tip=document.getElementById('tip');
+  const nat=c.owner>=0?nations[c.owner]:null;
+  const terr=TERR[c.terrain]||{label:'?'};
+  const bat=battles.find(b=>b.cellId===c.id);
+  tip.innerHTML=`<b>${c.name}</b><br>Owner: ${nat?`<span style="color:${nat.color}">${nat.name}</span>`:'None'}<br>Terrain: ${terr.label} (def×${terr.def})<br>Armies: ${c.armies}<br>Morale: ${c.morale}%${c.fort?'<br>🏰 Fortified':''}${!c.supply?'<br>✂ No supply':''}${bat?`<br>⚔ Battle! Atk:${bat.atkTroops}`:''}`;
+  tip.style.display='block';
+  tip.style.left=(e.clientX+14)+'px';
+  tip.style.top=(e.clientY-12)+'px';
+}
+
+// ─── Hex Click ────────────────────────────────────────────────────────────────
+function onHexClick(id){
+  const c=cells[id];
+  if(!c||c.sea)return;
+  if(deployMode){
+    if(id===deploySource){cancelDeploy();return;}
+    const src=cells[deploySource];
+    if(!src||src.owner!==PLAYER){cancelDeploy();return;}
+    // determine if target is reachable via adjacent path or direct
+    const hostile=!nations[PLAYER].atWar.has(c.owner)&&c.owner!==PLAYER&&c.owner!==-1;
+    if(hostile){addEvent('Declare war first!');cancelDeploy();return;}
+    const amt=Math.min(deployAmt,src.armies-1);
+    if(amt<1){addEvent('Not enough troops!');cancelDeploy();return;}
+    src.armies-=amt;
+    // find route
+    const nbrs=neighbors(src);
+    if(nbrs.some(n=>n.id===c.id)){
+      spawnArmy(PLAYER,src.id,c.id,amt,unitType);
+    } else {
+      // BFS to find adjacent step toward target
+      const path=bfsPath(src,c);
+      if(path&&path.length>=2){spawnArmy(PLAYER,path[0].id,path[1].id,amt,unitType);}
+      else{spawnArmy(PLAYER,src.id,c.id,amt,unitType);}
+    }
+    cancelDeploy();return;
+  }
+  selId=id;
+  updateSelPanel();
+}
+
+function bfsPath(src,dst){
+  const q=[[src]];const vis=new Set([src.id]);
+  while(q.length){
+    const path=q.shift();const cur=path[path.length-1];
+    if(cur.id===dst.id)return path;
+    for(const nb of neighbors(cur)){
+      if(!nb.sea&&!vis.has(nb.id)&&(nb.owner===PLAYER||nb.id===dst.id)){
+        vis.add(nb.id);q.push([...path,nb]);
+      }
+    }
   }
   return null;
 }
-/* allied strength pitched into a battle around `cell` for player's side */
-function allyBonusAround(cell){
-  let bonus=0, helpers=[];
-  for(const nb of neighbors(cell)){
-    const n=nations[nb.owner];
-    if(!n||n.isPlayer||!n.alive)continue;
-    if(n.stance==="ally"&&nb.armies>2&&!helpers.includes(n.id)){bonus+=Math.floor(nb.armies*0.3);helpers.push(n.id);}
-  }
-  return {bonus,helpers};
-}
-function tickFront(f){
-  const to=cells[f.toId];
-  const atkN=nations[f.atkNat], defN=nations[to.owner];
-  // target changed hands to attacker's own side somehow → dissolve
-  if(to.owner===f.atkNat||!atkN.alive){dissolveFront(f,true);return;}
-  f.turns++;
-  // ally support: player attacking, or player defending
-  let atkBonus=0, defBonus=0, helpLog=null;
-  if(f.atkNat===0){const s=allyBonusAround(to); atkBonus=s.bonus;
-    if(s.bonus&&f.turns===1)helpLog=s.helpers.map(h=>`<b style="color:${nations[h].color}">${nations[h].name}</b>`).join(", ")+` joined your assault (+${s.bonus} str)`;}
-  if(to.owner===0){const s=allyBonusAround(to); defBonus=s.bonus;
-    if(s.bonus&&f.turns===1)helpLog=s.helpers.map(h=>`<b style="color:${nations[h].color}">${nations[h].name}</b>`).join(", ")+` bolstered your defense (+${s.bonus} str)`;}
-  if(helpLog)log("🤝 "+helpLog,"good");
-  const T=t=>1+0.12*t;
-  const terr=TERRAIN[to.terrain];
-  const atkEff=(f.troops+atkBonus)*T(atkN.tech.atk)*rnd(0.8,1.2);
-  const defEff=(to.armies+defBonus)*T(defN.tech.def)*(1+0.08*f.entrench)*(to.fort?1.35:1)*(to.capital?1.2:1)*terr.def*rnd(0.8,1.2);
-  const defLoss=Math.min(to.armies,Math.max(1,Math.round(atkEff*0.30/((to.fort?1.35:1)*terr.def))));
-  const atkLoss=Math.min(f.troops,Math.max(1,Math.round(defEff*0.26)));
-  to.armies-=defLoss; f.troops-=atkLoss;
-  flashCell(to); fx(to,`-${defLoss}`,"#ff7a93"); fx(cells[f.fromId],`-${atkLoss}`,"#9fb0e8");
-  if(to.armies<=0&&f.troops>0){ // breakthrough!
-    const wasCap=to.capital, oldOwner=to.owner;
-    to.owner=f.atkNat; to.armies=f.troops; to.capital=false; to.fort=false;
-    fronts=fronts.filter(x=>x.id!==f.id);
-    // other sieges on this cell dissolve
-    for(const o of frontsAt(to.id))dissolveFront(o,true);
-    fx(to,"⚔ TAKEN","#ffd24a");
-    log(`⚔ After <b>${f.turns}</b> turns of fighting, <b style="color:${atkN.color}">${atkN.name}</b> broke through and seized a ${wasCap?"★ <b>CAPITAL</b> ":""}province from <b style="color:${defN.color}">${defN.name}</b>!`,"battle");
-    if(wasCap){
-      const loot=Math.floor(nations[oldOwner].gold*0.6);
-      nations[oldOwner].gold-=loot; atkN.gold+=loot;
-      toast(`★ CAPITAL OF ${defN.name.toUpperCase()} HAS FALLEN!${f.atkNat===0?" +"+loot+"💰 looted":""}`);
-      const remain=terrOf(oldOwner).filter(c=>c.capital);
-      if(remain.length===0){const t=terrOf(oldOwner);if(t.length)t[0].capital=true;}
-    }
-    checkElim(oldOwner);
-  }else if(f.troops<=0){ // assault collapses
-    if(to.armies<=0)to.armies=1;
-    fronts=fronts.filter(x=>x.id!==f.id);
-    if(selFront===f.id)selFront=null;
-    fx(to,"🛡 HELD","#3ddc84");
-    log(`🛡 <b style="color:${defN.color}">${defN.name}</b> ground down <b style="color:${atkN.color}">${atkN.name}</b>'s offensive after ${f.turns} turns. The front collapses.`,"battle");
-  }else{
-    if(to.armies<=0)to.armies=1;
-    f.entrench=Math.min(4,f.entrench+1);
-    if(f.atkNat===0||to.owner===0)
-      log(`💥 Front grinds on: <b style="color:${atkN.color}">${atkN.name}</b> ${f.troops}🪖 vs <b style="color:${defN.color}">${defN.name}</b> ${to.armies}🪖 <span style="color:var(--dim)">(entrenched +${f.entrench})</span>`,"battle");
-  }
+
+function cancelDeploy(){
+  deployMode=false;deploySource=null;
+  document.getElementById('deploy-wrap').style.display='none';
 }
 
-/* ====================== RENDER ====================== */
-const svg=document.getElementById("map");
-function hexPath(cx,cy,s){
-  let p="";
-  for(let i=0;i<6;i++){const a=Math.PI/180*(60*i);p+=(i?"L":"M")+(cx+s*Math.cos(a)).toFixed(1)+","+(cy+s*Math.sin(a)).toFixed(1);}
-  return p+"Z";
-}
-function shade(hex,f){
-  const n=parseInt(hex.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;
-  const m=v=>Math.max(0,Math.min(255,Math.round(v*f)));
-  return `rgb(${m(r)},${m(g)},${m(b)})`;
-}
-const NS="http://www.w3.org/2000/svg";
-function el(tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
-function render(){
-  const maxX=Math.max(...cells.map(c=>c.cx))+70, maxY=Math.max(...cells.map(c=>c.cy))+70;
-  svg.setAttribute("viewBox",`0 0 ${maxX} ${maxY}`);
-  svg.innerHTML=`<defs><filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
-  const siegedIds=new Set(fronts.map(f=>f.toId));
-  for(const c of cells){
-    if(c.sea){
-      svg.appendChild(el("path",{d:hexPath(c.cx,c.cy,HEX-1),fill:"#0d1226",class:"hex sea",stroke:"#10162e"}));
-      continue;
-    }
-    const nat=nations[c.owner];
-    let fill=c.capital?shade(nat.color,1.1):shade(nat.color,0.62);
-    if(c.terrain==="mountain")fill=shade(nat.color,0.48);
-    if(c.terrain==="forest")fill=shade(nat.color,0.55);
-    const p=el("path",{d:hexPath(c.cx,c.cy,HEX-1),fill});
-    p.dataset.id=c.id;
-    let cls="hex";
-    if(selected===c.id)cls+=" sel";
-    else if(selected!==null){
-      const s=cells[selected];
-      if(s.owner===0&&neighbors(s).includes(c)){
-        if(c.owner!==0&&canAttack(c.owner))cls+=" target";
-        else if(c.owner===0)cls+=" movable";
-      }
-    }
-    if(siegedIds.has(c.id)&&!cls.includes("sel"))cls+=" siege";
-    p.setAttribute("class",cls);
-    p.addEventListener("click",()=>onCell(c.id));
-    svg.appendChild(p);
-    if(c.capital){
-      const st=el("text",{x:c.cx,y:c.cy-12,"text-anchor":"middle",class:"cap-star","font-size":"15",fill:"#fff",filter:"url(#glow)"});
-      st.textContent="★"; svg.appendChild(st);
-    }
-    const ico=TERRAIN[c.terrain].ico+(c.fort?"🏰":"");
-    if(ico){
-      const ti=el("text",{x:c.cx,y:c.cy+(c.capital?22:-14),class:"terr-ico"});
-      ti.textContent=ico; svg.appendChild(ti);
-    }
-    const t=el("text",{x:c.cx,y:c.cy+(c.capital?10:5),class:"army-lbl"});
-    t.textContent=c.armies; svg.appendChild(t);
-  }
-  // front lines & markers on top
-  for(const f of fronts){
-    const a=cells[f.fromId], b=cells[f.toId], nat=nations[f.atkNat];
-    const mx=(a.cx+b.cx)/2, my=(a.cy+b.cy)/2;
-    svg.appendChild(el("line",{x1:a.cx,y1:a.cy,x2:b.cx,y2:b.cy,class:"frontline",stroke:nat.color}));
-    const g=el("g",{class:"frontmark"});
-    g.appendChild(el("circle",{cx:mx,cy:my,r:15,fill:"#160b12",stroke:selFront===f.id?"#fff":nat.color,"stroke-width":selFront===f.id?"4":"2.5"}));
-    const tx=el("text",{x:mx,y:my+1,"text-anchor":"middle","font-size":"10","font-weight":"800",fill:nat.color});
-    tx.textContent="⚔"+f.troops;
-    const ty=el("text",{x:mx,y:my+10,"text-anchor":"middle","font-size":"7",fill:"#8a93b8"});
-    ty.textContent="T"+f.turns;
-    g.appendChild(tx); g.appendChild(ty);
-    g.addEventListener("click",e=>{e.stopPropagation();selectFront(f.id);});
-    svg.appendChild(g);
-  }
-  renderTop(); renderNations(); renderTech();
-  if(selFront!==null)renderFrontPanel(); else renderSel();
-}
-function renderTop(){
-  document.getElementById("ui-turn").textContent=turn;
-  document.getElementById("ui-gold").textContent=player().gold;
-  document.getElementById("ui-income").textContent="(+"+incomeOf(0)+")";
-  document.getElementById("ui-ap").textContent=ap;
-  document.getElementById("ui-terr").textContent=terrOf(0).length;
-  document.getElementById("ui-fronts").textContent=fronts.filter(f=>f.atkNat===0||cells[f.toId].owner===0).length;
-}
-function relName(r){let n="Neutral";for(const[v,nm]of REL_NAMES)if(r>=v)n=nm;return n;}
-function renderNations(){
-  const box=document.getElementById("nations"); box.innerHTML="";
-  for(const n of nations){
-    if(n.isPlayer)continue;
-    const d=document.createElement("div");
-    d.className="nat"+(n.alive?"":" dead");
-    const stCls=!n.alive?"st-dead":n.stance==="war"?"st-war":n.stance==="ally"?"st-ally":n.stance==="truce"?"st-truce":"st-peace";
-    const stTxt=!n.alive?"FALLEN":n.stance.toUpperCase()+(n.stance==="truce"?" "+n.truceLeft:"");
-    d.innerHTML=`<div class="dot" style="background:${n.color};color:${n.color}"></div>
-      <div class="nm">${n.name}</div>
-      <div class="rel">${n.alive?relName(n.relation)+" ("+(n.relation>0?"+":"")+n.relation+")":""}</div>
-      <div class="status ${stCls}">${stTxt}</div>`;
-    if(n.alive)d.addEventListener("click",()=>diploMenu(n));
-    box.appendChild(d);
-  }
-}
-function renderTech(){
-  const box=document.getElementById("tech"); box.innerHTML="";
-  for(const key of ["atk","def","eco"]){
-    const t=TECH_DEF[key], lv=player().tech[key];
-    const row=document.createElement("div"); row.className="trow";
-    const pips=[0,1,2].map(i=>`<div class="pip${i<lv?" on":""}"></div>`).join("");
-    row.innerHTML=`<div class="tname">${t.ico} ${t.name}</div><div class="pips">${pips}</div>`;
-    const b=document.createElement("button"); b.className="act gold";
-    if(lv>=3){b.textContent="MAX";b.disabled=true;}
-    else{b.textContent=`▲ ${TECH_COST[lv]}g`;b.disabled=player().gold<TECH_COST[lv];b.title=t.desc;
-      b.onclick=()=>{player().gold-=TECH_COST[lv];player().tech[key]++;
-        log(`🔬 ${t.ico} <b>${t.name}</b> upgraded to Lv${lv+1}! <span style="color:var(--dim)">${t.desc}</span>`,"econ");render();};}
-    row.appendChild(b); box.appendChild(row);
-  }
-}
-function renderSel(){
-  const el=document.getElementById("selinfo");
-  if(selected===null){el.innerHTML=`<span style="color:var(--dim)">Nothing selected.</span>`;return;}
-  const c=cells[selected], nat=nations[c.owner];
-  const terr=TERRAIN[c.terrain];
-  const terrTxt=c.terrain!=="plain"?` · ${terr.ico} ${c.terrain}${terr.def>1?" (def ×"+terr.def+")":" (+7💰)"}`:"";
-  el.innerHTML=`<div class="cellname" style="color:${nat.color}">${nat.name}${c.capital?" ★ CAPITAL":""}</div>
-    <div style="margin-top:4px">🪖 <b>${c.armies}</b> troops · 💰 +${(c.capital?22:9)+(c.terrain==="mine"?7:0)}${terrTxt}${c.fort?" · 🏰 fort (def ×1.35)":""}</div>
-    <div class="btnrow" id="selbtns"></div>`;
-  const row=el.querySelector("#selbtns");
-  if(c.owner===0){
-    const b=document.createElement("button"); b.className="act gold";
-    b.textContent=`Recruit +3 🪖 (${RECRUIT_COST}g)`;
-    b.disabled=player().gold<RECRUIT_COST;
-    b.onclick=()=>{player().gold-=RECRUIT_COST;c.armies+=3;log(`Recruited 3 troops.`,"econ");fx(c,"+3 🪖","#3ddc84");render();};
-    row.appendChild(b);
-    if(!c.fort){
-      const f=document.createElement("button"); f.className="act";
-      f.textContent=`🏰 Build fort (${FORT_COST}g)`;
-      f.disabled=player().gold<FORT_COST;
-      f.onclick=()=>{player().gold-=FORT_COST;c.fort=true;log(`🏰 Fort raised — this province now defends at ×1.35.`,"econ");fx(c,"🏰","#ffd24a");render();};
-      row.appendChild(f);
-    }
-  }
-}
-function selectFront(id){
-  if(busy||gameOver)return;
-  selFront=(selFront===id)?null:id; selected=null; render();
-}
-function renderFrontPanel(){
-  const f=fronts.find(x=>x.id===selFront);
-  const box=document.getElementById("selinfo");
-  if(!f){selFront=null;renderSel();return;}
-  const to=cells[f.toId], atkN=nations[f.atkNat], defN=nations[to.owner];
-  const terr=TERRAIN[to.terrain];
-  box.innerHTML=`<div class="cellname">⚔ ACTIVE FRONT <span style="color:var(--dim);font-size:11px">· turn ${f.turns}</span></div>
-    <div style="margin-top:6px;line-height:1.7">
-      <b style="color:${atkN.color}">${atkN.name}</b> ${f.troops}🪖 attacking<br>
-      <b style="color:${defN.color}">${defN.name}</b> ${to.armies}🪖 defending
-      <span style="color:var(--dim)">(entrench +${f.entrench}${to.fort?" · 🏰":""}${terr.def>1?" · "+terr.ico:""}${to.capital?" · ★":""})</span>
-    </div><div class="btnrow" id="frbtns"></div>`;
-  const row=box.querySelector("#frbtns");
-  if(f.atkNat===0){
-    const r=document.createElement("button"); r.className="act red";
-    r.textContent="🏳 Retreat (save troops)";
-    r.onclick=()=>{const home=dissolveFront(f,true);
-      log(`🏳 You withdrew <b>${f.troops}</b> troops from the front${home?"":" — they scattered"}.`,"diplo");render();};
-    row.appendChild(r);
-    const hintEl=document.createElement("div");
-    hintEl.style.cssText="font-size:11px;color:var(--dim);margin-top:6px;width:100%";
-    hintEl.textContent="Reinforce: select your province → click the besieged hex again.";
-    row.appendChild(hintEl);
-  }else if(to.owner===0){
-    const hintEl=document.createElement("div");
-    hintEl.style.cssText="font-size:11px;color:var(--dim);width:100%";
-    hintEl.textContent="Your province is under siege! Move or recruit troops into it to hold the line.";
-    row.appendChild(hintEl);
-  }
+// ─── UI Updates ───────────────────────────────────────────────────────────────
+function updateSelPanel(){
+  const panel=document.getElementById('sel-panel');
+  if(selId===null){panel.style.display='none';return;}
+  panel.style.display='block';
+  const c=cells[selId];
+  const nat=c.owner>=0?nations[c.owner]:null;
+  document.getElementById('sel-name').textContent=c.name;
+  document.getElementById('sel-owner').innerHTML=nat?`<span style="color:${nat.color}">${nat.name}</span>`:'Unclaimed';
+  document.getElementById('ss-arm').textContent=c.armies;
+  document.getElementById('ss-fort').textContent=c.fort?'Yes':'No';
+  document.getElementById('ss-terr').textContent=TERR[c.terrain]?.label||'?';
+  document.getElementById('ss-sup').textContent=c.supply?'OK':'✂ Cut';
+  const mf=document.getElementById('morale-fill');
+  mf.style.width=c.morale+'%';
+  mf.style.background=c.morale>60?'#5d5':c.morale>30?'#dd5':'#d55';
+  buildActArea(c,nat);
 }
 
-/* ====================== LOG / FX ====================== */
-function log(msg,cls=""){
-  const d=document.createElement("div"); d.className="lg "+cls; d.innerHTML=msg;
-  const box=document.getElementById("log"); box.appendChild(d); box.scrollTop=box.scrollHeight;
-  while(box.children.length>90)box.removeChild(box.firstChild);
-}
-let toastT;
-function toast(msg){
-  const t=document.getElementById("toast"); t.innerHTML=msg; t.classList.add("show");
-  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600);
-}
-function fx(cell,txt,color){
-  const wrap=document.getElementById("mapwrap"), r=svg.getBoundingClientRect();
-  const vb=svg.viewBox.baseVal, sc=Math.min(r.width/vb.width,r.height/vb.height);
-  const ox=(r.width-vb.width*sc)/2, oy=(r.height-vb.height*sc)/2;
-  const d=document.createElement("div"); d.className="float"; d.textContent=txt; d.style.color=color;
-  d.style.left=(ox+cell.cx*sc-18)+"px"; d.style.top=(oy+cell.cy*sc-14)+"px";
-  wrap.appendChild(d); setTimeout(()=>d.remove(),1400);
-}
-function flashCell(cell){
-  const p=svg.querySelector(`[data-id="${cell.id}"]`);
-  if(p){p.classList.remove("flash");void p.offsetWidth;p.classList.add("flash");}
+function buildActArea(c,nat){
+  const pl=nations[PLAYER];
+  const btns=[];
+  if(c.owner===PLAYER){
+    btns.push(`<button onclick="startDeploy(${c.id})">⚔ Deploy Troops</button>`);
+    if(!c.fort&&pl.gold>=80)btns.push(`<button onclick="buildFort(${c.id})">🏰 Build Fort (80g)</button>`);
+    const ut=UNIT[unitType];
+    if(pl.gold>=ut.cost)btns.push(`<button onclick="recruitHere(${c.id})">${ut.icon} Recruit ${ut.label} (${ut.cost}g, +${ut.add})</button>`);
+    const unassigned=pl.generals.find(g=>g.cell===null);
+    if(unassigned)btns.push(`<button onclick="assignGen(${c.id})">🎖 Assign General (${unassigned.name})</button>`);
+  }
+  if(nat&&nat.id!==PLAYER){
+    if(pl.atWar.has(nat.id)){
+      btns.push(`<button class="danger" onclick="offerPeace(${nat.id})">🕊 Offer Peace</button>`);
+    } else if(!pl.allied.has(nat.id)){
+      btns.push(`<button class="danger" onclick="declareWar(${nat.id})">⚔ Declare War on ${nat.name}</button>`);
+      btns.push(`<button onclick="offerAlliance(${nat.id})">🤝 Propose Alliance</button>`);
+    } else {
+      btns.push(`<button class="danger" onclick="breakAlliance(${nat.id})">💔 Break Alliance</button>`);
+    }
+  }
+  document.getElementById('act-area').innerHTML=btns.join('');
 }
 
-/* ====================== PLAYER ACTIONS ====================== */
-function canAttack(ownerId){
-  const n=nations[ownerId];
-  return n&&!n.isPlayer&&n.stance!=="ally"&&n.stance!=="truce";
-}
-function onCell(id){
-  if(busy||gameOver)return;
-  selFront=null;
+function startDeploy(id){
   const c=cells[id];
-  if(selected===null){
-    if(c.owner===0)selected=id;
-    render(); return;
-  }
-  const s=cells[selected];
-  if(id===selected){selected=null;render();return;}
-  if(c.owner===0&&!(s.owner===0&&neighbors(s).includes(c))){selected=id;render();return;}
-  if(s.owner!==0){selected=c.owner===0?id:null;render();return;}
-  if(!neighbors(s).includes(c)){selected=c.owner===0?id:null;render();return;}
-  if(ap<=0){toast("⚡ No actions left — end your turn!");return;}
-  if(c.owner===0){ // move
-    if(s.armies<=1){toast("Need at least 2 troops to move.");return;}
-    const mv=s.armies-1; s.armies=1; c.armies+=mv; ap--;
-    log(`Moved <b>${mv}</b> troops.`,""); fx(c,`+${mv}`,"#9fb0e8");
-    selected=c.id; render(); return;
-  }
-  // open or reinforce a front
-  const def=nations[c.owner];
-  if(!canAttack(c.owner)){toast(def.stance==="ally"?"🤝 They're your ally! Break the alliance first.":"🕊 Truce in effect.");return;}
-  if(s.armies<=1){toast("Need at least 2 troops to attack.");return;}
-  if(def.stance==="peace"){def.stance="war";def.relation=Math.max(-100,def.relation-50);
-    log(`⚔ You declared <b style="color:${def.color}">WAR on ${def.name}</b>!`,"battle");
-    toast(`⚔ WAR DECLARED ON ${def.name.toUpperCase()}!`);}
-  ap--;
-  const existing=myFrontAt(c.id,0);
-  if(existing){
-    const add=s.armies-1; s.armies=1; existing.troops+=add;
-    log(`➕ You reinforced the front with <b>${add}</b> troops (now ${existing.troops}🪖).`,"battle");
-    fx(c,`+${add} ⚔`,"#ffd24a"); selFront=existing.id;
-  }else{
-    const f=openFront(s,c,0);
-    log(`⚔ You opened a <b>FRONT</b> against <b style="color:${def.color}">${def.name}</b> with <b>${f.troops}</b> troops. The battle begins next turn!`,"battle");
-    fx(c,"⚔ FRONT","#ff4d6d"); selFront=f.id;
-  }
-  selected=null;
-  render();
+  if(c.owner!==PLAYER||c.armies<2){addEvent('Need at least 2 troops to deploy.');return;}
+  deployMode=true;deploySource=id;
+  const max=Math.max(1,c.armies-1);
+  deployAmt=Math.min(deployAmt,max);
+  const dw=document.getElementById('deploy-wrap');
+  dw.style.display='block';
+  const sl=document.getElementById('deploy-slider');
+  sl.max=max;sl.value=deployAmt;
+  document.getElementById('deploy-val').textContent=deployAmt;
+  addEvent(`Select target for ${deployAmt} troops from ${c.name}. Click province to deploy.`);
 }
-function checkElim(id){
-  const n=nations[id];
-  if(n.alive&&terrOf(id).length===0){
-    n.alive=false; n.stance="dead";
-    // their fronts dissolve
-    for(const f of fronts.filter(f=>f.atkNat===id))dissolveFront(f,false);
-    log(`💀 <b style="color:${n.color}">${n.name}</b> has been wiped from the map!`,"battle");
-    toast(`💀 ${n.name.toUpperCase()} HAS FALLEN`);
+
+document.getElementById('deploy-slider').addEventListener('input',function(){
+  deployAmt=+this.value;
+  document.getElementById('deploy-val').textContent=deployAmt;
+});
+
+function selUnitType(t){
+  unitType=t;
+  ['inf','cav','art'].forEach(x=>document.getElementById('ub-'+x).classList.toggle('active',x===t));
+  if(selId!==null)updateSelPanel();
+}
+
+function recruitHere(cellId){
+  const c=cells[cellId],pl=nations[PLAYER];
+  const ut=UNIT[unitType];
+  if(pl.gold<ut.cost){addEvent('Not enough gold!');return;}
+  pl.gold-=ut.cost;c.armies+=ut.add;
+  updateSelPanel();
+}
+
+function buildFort(cellId){
+  const c=cells[cellId],pl=nations[PLAYER];
+  if(pl.gold<80){addEvent('Not enough gold! (80g needed)');return;}
+  pl.gold-=80;c.fort=true;
+  addEvent(`Fort built at ${c.name}!`);updateSelPanel();
+}
+
+function declareWar(natId){
+  const pl=nations[PLAYER];
+  pl.atWar.add(natId);nations[natId].atWar.add(PLAYER);
+  pl.allied.delete(natId);nations[natId].allied.delete(PLAYER);
+  addEvent(`You declared war on ${nations[natId].name}!`,'ev-war');
+  updateDipPanel();updateSelPanel();
+}
+
+function offerPeace(natId){
+  const pl=nations[PLAYER];
+  if(Math.random()<0.55){
+    pl.atWar.delete(natId);nations[natId].atWar.delete(PLAYER);
+    addEvent(`Peace with ${nations[natId].name} accepted.`,'ev-peace');
+  } else {
+    addEvent(`${nations[natId].name} rejected your peace offer.`,'ev-war');
+  }
+  updateDipPanel();updateSelPanel();
+}
+
+function offerAlliance(natId){
+  const pl=nations[PLAYER];
+  if(Math.random()<0.5){
+    pl.allied.add(natId);nations[natId].allied.add(PLAYER);
+    addEvent(`Alliance formed with ${nations[natId].name}!`,'ev-peace');
+  } else {
+    addEvent(`${nations[natId].name} declined the alliance.`);
+  }
+  updateDipPanel();updateSelPanel();
+}
+
+function breakAlliance(natId){
+  const pl=nations[PLAYER];
+  pl.allied.delete(natId);nations[natId].allied.delete(PLAYER);
+  addEvent(`You broke the alliance with ${nations[natId].name}.`,'ev-war');
+  updateDipPanel();updateSelPanel();
+}
+
+function hireGeneral(){
+  const pl=nations[PLAYER];
+  if(pl.gold<150){addEvent('Not enough gold! (150g needed)');return;}
+  if(pl.generals.length>=3){addEvent('Maximum 3 generals.');return;}
+  pl.gold-=150;
+  const g={name:choose(GEN_NAMES),cell:null};
+  pl.generals.push(g);
+  addEvent(`General ${g.name} hired!`,'ev-gen');
+  updateGenPanel();
+}
+
+function assignGen(cellId){
+  const pl=nations[PLAYER];
+  const g=pl.generals.find(x=>x.cell===null);
+  if(!g)return;
+  g.cell=cellId;
+  addEvent(`General ${g.name} stationed at ${cells[cellId].name}.`,'ev-gen');
+  updateGenPanel();updateSelPanel();
+}
+
+function buyTech(id,cost){
+  const pl=nations[PLAYER];
+  if(pl.gold<cost||pl.tech.has(id)){addEvent('Cannot research this now.');return;}
+  pl.gold-=cost;pl.tech.add(id);
+  addEvent(`Technology unlocked: ${TECH_TREE.find(t=>t.id===id)?.name}`,'ev-gen');
+  updateTechUI();
+}
+
+// ─── UI Refresh ───────────────────────────────────────────────────────────────
+function updateWeatherUI(){
+  document.getElementById('weather-icon').textContent=weather.icon;
+  document.getElementById('weather-name').textContent=weather.name;
+  document.getElementById('weather-fx').textContent=`combat×${weather.combatMod.toFixed(2)} spd×${weather.spdMod.toFixed(2)}`;
+}
+
+function updateTopUI(){
+  const pl=nations[PLAYER];if(!pl)return;
+  document.getElementById('nat-name').textContent=pl.name;
+  document.getElementById('nat-name').style.color=pl.color;
+  document.getElementById('s-gold').textContent=Math.floor(pl.gold);
+  document.getElementById('s-troops').textContent=cells.filter(c=>c.owner===PLAYER&&!c.sea).reduce((s,c)=>s+c.armies,0);
+  document.getElementById('s-provs').textContent=cells.filter(c=>c.owner===PLAYER&&!c.sea).length;
+  document.getElementById('s-income').textContent=`+${incomeRate(PLAYER)}/${INCOME_TICKS}t`;
+}
+
+function updateTechUI(){
+  const pl=nations[PLAYER];
+  document.getElementById('tech-list').innerHTML=TECH_TREE.map(t=>{
+    if(pl.tech.has(t.id))return`<div class="tech-item"><span class="tname">${t.name} <span style="color:#778">${t.desc}</span></span><span class="tdone">✓</span></div>`;
+    const ok=pl.gold>=t.cost;
+    return`<div class="tech-item"><span class="tname">${t.name} <span style="color:#778">${t.desc}</span></span><button ${ok?'':'disabled'} onclick="buyTech('${t.id}',${t.cost})">${t.cost}g</button></div>`;
+  }).join('');
+}
+
+function updateGenPanel(){
+  const pl=nations[PLAYER];
+  document.getElementById('gen-list').innerHTML=pl.generals.map(g=>`<div class="gen-item"><span class="gname">🎖 ${g.name}</span><span class="gloc">${g.cell!==null?(cells[g.cell]?.name||'?'):'(unassigned)'}</span></div>`).join('')
+    ||`<div style="padding:4px 10px;font-size:10px;color:#778">No generals hired</div>`;
+}
+
+function updateDipPanel(){
+  const pl=nations[PLAYER];
+  const others=nations.filter(n=>n.id!==PLAYER&&!n.dead);
+  document.getElementById('dip-list').innerHTML=others.map(n=>{
+    const rel=pl.atWar.has(n.id)?{txt:'At War',cls:'at-war'}:pl.allied.has(n.id)?{txt:'Allied',cls:'at-peace'}:{txt:'Neutral',cls:''};
+    return`<div class="dip-item"><span class="dname" style="color:${n.color}">${n.name}</span><span class="${rel.cls}">${rel.txt}</span></div>`;
+  }).join('');
+}
+
+function updateEventsUI(){
+  document.getElementById('events-list').innerHTML=events.slice(0,35).map(e=>`<div class="ev ${e.cls}"><span class="evt">[${e.t}]</span>${e.msg}</div>`).join('');
+}
+
+// ─── Speed Controls ───────────────────────────────────────────────────────────
+function setSpeed(s){
+  speed=s;
+  [[0,'sp0'],[1,'sp1'],[2,'sp2'],[4,'sp3']].forEach(([v,id])=>{
+    document.getElementById(id).classList.toggle('active',v===s);
+  });
+}
+
+// ─── Game Loop ────────────────────────────────────────────────────────────────
+let uiTimer=0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  const dt=Math.min(ts-lastTs,200);lastTs=ts;
+  if(speed>0&&!gameOver){
+    accum+=dt*speed;
+    while(accum>=TICK_MS){accum-=TICK_MS;gameTick();}
+  }
+  render(ts);
+  uiTimer+=dt;
+  if(uiTimer>=160){
+    uiTimer=0;
+    updateTopUI();
+    if(selId!==null)updateSelPanel();
+    updateEventsUI();
+    updateTechUI();
+    updateGenPanel();
+    updateDipPanel();
   }
 }
 
-/* ====================== DIPLOMACY ====================== */
-function diploMenu(n){
-  if(busy||gameOver)return;
-  const el=document.getElementById("selinfo");
-  selected=null; selFront=null; render();
-  el.innerHTML=`<div class="cellname" style="color:${n.color}">${n.name}</div>
-    <div style="margin-top:4px;color:var(--dim);font-size:12px">
-      Relation: <b style="color:var(--text)">${relName(n.relation)} (${n.relation})</b> · ${terrOf(n.id).length} provinces · ~${terrOf(n.id).reduce((s,c)=>s+c.armies,0)} troops
-    </div><div class="btnrow" id="dipbtns"></div>`;
-  const row=el.querySelector("#dipbtns");
-  const mk=(txt,cls,fn,dis)=>{const b=document.createElement("button");b.className="act "+cls;b.textContent=txt;b.disabled=!!dis;b.onclick=()=>{fn();renderNations();diploMenu(n);renderTop();};row.appendChild(b);};
-  if(n.stance!=="war"){
-    mk(`🎁 Send gift (${GIFT_COST}g)`,"gold",()=>{
-      player().gold-=GIFT_COST; n.relation=Math.min(100,n.relation+18);
-      log(`🎁 You sent a gift to <b style="color:${n.color}">${n.name}</b>. Relations improved.`,"diplo");
-    },player().gold<GIFT_COST);
-  }
-  if(n.stance==="peace"){
-    mk("🤝 Propose alliance","",()=>{
-      if(n.relation>=45){n.stance="ally";log(`🤝 <b style="color:${n.color}">${n.name}</b> accepted your <b>ALLIANCE</b>! They will defend you and join your wars.`,"good");toast(`🤝 ALLIANCE WITH ${n.name.toUpperCase()}!`);}
-      else{n.relation-=5;log(`✖ <b style="color:${n.color}">${n.name}</b> rejected your alliance. <span style="color:var(--dim)">(need Friendly relations)</span>`,"diplo");}
-    });
-    mk("⚔ Declare war","red",()=>{
-      n.stance="war";n.relation=Math.max(-100,n.relation-60);
-      log(`⚔ You declared <b>WAR</b> on <b style="color:${n.color}">${n.name}</b>!`,"battle");
-      toast(`⚔ WAR DECLARED ON ${n.name.toUpperCase()}!`);
-    });
-  }else if(n.stance==="war"){
-    mk("🕊 Sue for peace","",()=>{
-      const myStr=terrOf(0).reduce((s,c)=>s+c.armies,0),their=terrOf(n.id).reduce((s,c)=>s+c.armies,0);
-      if(n.relation>-60||myStr>their*1.3){n.stance="truce";n.truceLeft=4;n.relation+=20;
-        // fronts between us dissolve
-        for(const f of fronts.filter(f=>(f.atkNat===0&&cells[f.toId].owner===n.id)||(f.atkNat===n.id&&cells[f.toId].owner===0)))dissolveFront(f,true);
-        log(`🕊 <b style="color:${n.color}">${n.name}</b> agreed to a <b>4-turn truce</b>. All fronts between you stand down.`,"good");toast(`🕊 TRUCE WITH ${n.name.toUpperCase()}`);}
-      else log(`✖ <b style="color:${n.color}">${n.name}</b> refuses peace — they smell blood.`,"diplo");
-    });
-  }else if(n.stance==="ally"){
-    mk("💔 Break alliance","red",()=>{
-      n.stance="peace";n.relation=Math.max(-100,n.relation-40);
-      log(`💔 You broke your alliance with <b style="color:${n.color}">${n.name}</b>. They won't forget this.`,"diplo");
-    });
-  }
+// ─── Init ─────────────────────────────────────────────────────────────────────
+function init(){
+  svgEl=document.getElementById('map');
+  buildMap();
+  buildNations();
+  const totalW=hexCX(COLS-1,0)+SQRT3*HEX*0.7+8;
+  const totalH=hexCY(ROWS-1)+HEX+8;
+  svgEl.setAttribute('viewBox',`0 0 ${totalW.toFixed(0)} ${totalH.toFixed(0)}`);
+  updateWeatherUI();
+  updateTopUI();updateTechUI();updateGenPanel();updateDipPanel();
+  addEvent('The war has begun! Select a province and deploy troops.','ev-peace');
+  requestAnimationFrame(loop);
 }
 
-/* ====================== RANDOM EVENTS ====================== */
-function rollEvent(){
-  if(Math.random()>0.28)return;
-  const alive=nations.filter(n=>n.alive);
-  const n=alive[ri(0,alive.length-1)];
-  const evs=[
-    ()=>{n.gold+=60;log(`💰 <b>GOLD RUSH</b> — prospectors strike a vein in <b style="color:${n.color}">${n.name}</b> (+60g).`,"event");
-      if(n.isPlayer)toast("💰 GOLD RUSH! +60 gold");},
-    ()=>{const t=terrOf(n.id);t.forEach(c=>{if(c.armies>1&&Math.random()<0.5)c.armies--;});
-      log(`🦠 <b>PLAGUE</b> sweeps through <b style="color:${n.color}">${n.name}</b> — garrisons thinned.`,"event");
-      if(n.isPlayer)toast("🦠 PLAGUE! Your garrisons suffer");},
-    ()=>{const t=terrOf(n.id);if(!t.length)return;const c=t[ri(0,t.length-1)];c.armies+=5;
-      log(`🪖 <b>MERCENARIES</b> flock to <b style="color:${n.color}">${n.name}</b>'s banner (+5 troops).`,"event");
-      if(n.isPlayer){toast("🪖 MERCENARIES JOIN YOU! +5 troops");fx(c,"+5 🪖","#3ddc84");}},
-    ()=>{const others=alive.filter(x=>x.id!==n.id&&!x.isPlayer);if(!others.length)return;
-      const m=others[ri(0,others.length-1)];
-      if(!n.isPlayer&&!n.warsAI.has(m.id)){n.warsAI.add(m.id);m.warsAI.add(n.id);
-        log(`🔥 <b>BORDER INCIDENT</b> — <b style="color:${n.color}">${n.name}</b> and <b style="color:${m.color}">${m.name}</b> erupt into war!`,"event");}},
-  ];
-  evs[ri(0,evs.length-1)]();
-}
-
-/* ====================== AI TURN ====================== */
-async function aiTurn(){
-  busy=true; document.getElementById("endturn").disabled=true;
-  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-  rollEvent();
-  for(const n of nations){
-    if(n.isPlayer||!n.alive)continue;
-    n.gold+=incomeOf(n.id);
-    /* ----- diplomacy ----- */
-    if(n.stance==="truce"){n.truceLeft--;if(n.truceLeft<=0){n.stance="peace";log(`🕊 Truce with <b style="color:${n.color}">${n.name}</b> expired.`,"diplo");}}
-    n.relation+=ri(-3,3);
-    const pStr=terrOf(0).length, totalLand=cells.filter(c=>!c.sea).length;
-    if(n.stance==="peace"&&pStr>totalLand*0.45&&Math.random()<0.3){
-      n.stance="war";n.relation-=30;
-      log(`⚔ <b style="color:${n.color}">${n.name}</b> declares WAR — your empire grows too vast!`,"battle");
-      toast(`⚔ ${n.name.toUpperCase()} DECLARES WAR!`);
-    }else if(n.stance==="peace"&&n.relation<-30&&Math.random()<n.aggression*0.4){
-      n.stance="war";
-      log(`⚔ <b style="color:${n.color}">${n.name}</b> declares WAR on you!`,"battle");
-      toast(`⚔ ${n.name.toUpperCase()} DECLARES WAR!`);
-    }else if(n.stance==="peace"&&n.relation>55&&Math.random()<n.loyalty*0.35){
-      n.stance="ally";
-      log(`🤝 <b style="color:${n.color}">${n.name}</b> offers an <b>ALLIANCE</b> — accepted! They march beside you.`,"good");
-      toast(`🤝 ${n.name.toUpperCase()} ALLIES WITH YOU!`);
-    }
-    if(n.stance==="ally"&&Math.random()<0.3){
-      if(Math.random()<0.5&&n.gold>60){const g=ri(25,55);n.gold-=g;player().gold+=g;
-        log(`💰 Ally <b style="color:${n.color}">${n.name}</b> sent you <b>${g} gold</b>.`,"econ");}
-      else{const mine=terrOf(0);if(mine.length){const c=mine[ri(0,mine.length-1)];c.armies+=3;
-        log(`🪖 Ally <b style="color:${n.color}">${n.name}</b> reinforced your province with <b>+3 troops</b>.`,"good");fx(c,"+3 🪖","#5cf0a8");}}
-    }
-    for(const m of nations){
-      if(m.id===n.id||m.isPlayer||!m.alive)continue;
-      if(!n.warsAI.has(m.id)&&Math.random()<n.aggression*0.10){
-        n.warsAI.add(m.id);m.warsAI.add(n.id);
-        log(`🔥 <b style="color:${n.color}">${n.name}</b> declares war on <b style="color:${m.color}">${m.name}</b>!`,"diplo");
-      }else if(n.warsAI.has(m.id)&&Math.random()<0.15){
-        n.warsAI.delete(m.id);m.warsAI.delete(n.id);
-        for(const f of fronts.filter(f=>(f.atkNat===n.id&&cells[f.toId].owner===m.id)||(f.atkNat===m.id&&cells[f.toId].owner===n.id)))dissolveFront(f,true);
-        log(`🕊 <b style="color:${n.color}">${n.name}</b> and <b style="color:${m.color}">${m.name}</b> make peace.`,"diplo");
-      }
-    }
-    /* ----- tech ----- */
-    const keys=["atk","def","eco"];
-    const k=keys[ri(0,2)];
-    if(n.tech[k]<3&&n.gold>TECH_COST[n.tech[k]]+120){n.gold-=TECH_COST[n.tech[k]];n.tech[k]++;}
-    /* ----- recruit: besieged cells first ----- */
-    while(n.gold>=RECRUIT_COST+30){
-      const mine=terrOf(n.id); if(!mine.length)break;
-      const besieged=mine.filter(c=>frontsAt(c.id).length);
-      const border=mine.filter(c=>neighbors(c).some(b=>b.owner!==n.id));
-      const pool=besieged.length?besieged:(border.length?border:mine);
-      const c=pool[ri(0,pool.length-1)];
-      n.gold-=RECRUIT_COST; c.armies+=3;
-    }
-    /* ----- forts on capital ----- */
-    const cap=terrOf(n.id).find(c=>c.capital);
-    if(cap&&!cap.fort&&n.gold>FORT_COST+60){n.gold-=FORT_COST;cap.fort=true;}
-    /* ----- manage fronts ----- */
-    const myFronts=fronts.filter(f=>f.atkNat===n.id);
-    for(const f of myFronts){
-      const to=cells[f.toId];
-      // hopeless? retreat
-      if(f.troops<to.armies*0.45){const h=dissolveFront(f,true);
-        if(to.owner===0)log(`🏳 <b style="color:${n.color}">${n.name}</b> pulls back from your border — their offensive falters.`,"good");
-        continue;}
-      // reinforce from an adjacent strong cell (never strip a besieged garrison)
-      const feeder=neighbors(to).find(c=>c.owner===n.id&&c.armies>5&&!frontsAt(c.id).length);
-      if(feeder){const add=feeder.armies-2;feeder.armies=2;f.troops+=add;
-        if(to.owner===0){log(`➕ <b style="color:${n.color}">${n.name}</b> pours <b>${add}</b> fresh troops into the front against you!`,"battle");}}
-    }
-    /* ----- open new fronts (max 2 active) ----- */
-    if(myFronts.length<2){
-      const mine=terrOf(n.id);
-      let best=null;
-      for(const c of mine){
-        if(c.armies<5||frontsAt(c.id).length)continue; // don't sortie from a besieged cell
-        for(const nb of neighbors(c)){
-          if(nb.owner===n.id)continue;
-          const tgtN=nations[nb.owner];
-          const atWar = tgtN.isPlayer ? n.stance==="war" : n.warsAI.has(tgtN.id);
-          if(!atWar)continue;
-          if(myFrontAt(nb.id,n.id))continue;
-          const defMod=(nb.fort?1.35:1)*TERRAIN[nb.terrain].def*(nb.capital?1.2:1);
-          const score=(c.armies-1)/Math.max(1,nb.armies*defMod)+(nb.capital?0.5:0);
-          if(score>1.25&&(!best||score>best.score))best={from:c,to:nb,score};
-        }
-      }
-      if(best){
-        const f=openFront(best.from,best.to,n.id);
-        if(best.to.owner===0){
-          log(`⚔ <b style="color:${n.color}">${n.name}</b> opens a <b>FRONT</b> against your province with <b>${f.troops}</b> troops!`,"battle");
-          toast(`⚔ ${n.name.toUpperCase()} ASSAULTS YOUR BORDER!`);
-        }else{
-          log(`🔥 <b style="color:${n.color}">${n.name}</b> opens a front against <b style="color:${nations[best.to.owner].color}">${nations[best.to.owner].name}</b>.`,"diplo");
-        }
-        render(); await sleep(300);
-      }
-    }
-    await sleep(120);
-  }
-  /* ----- all fronts fight ----- */
-  if(fronts.length){
-    log(`— 💥 <b>The fronts erupt…</b> —`,"battle");
-    for(const f of fronts.slice()){
-      if(!fronts.includes(f))continue;
-      tickFront(f);
-      render(); await sleep(380);
-      if(checkEnd())return;
-    }
-  }
-  /* ----- player income & reset ----- */
-  player().gold+=incomeOf(0);
-  nations.forEach(n=>{if(!n.isPlayer&&n.alive){if(n.stance==="ally")n.relation=Math.min(100,n.relation+2);if(n.stance==="war")n.relation=Math.max(-100,n.relation-2);}});
-  turn++; ap=3; busy=false;
-  document.getElementById("endturn").disabled=false;
-  log(`— <b>Turn ${turn}</b> · +${incomeOf(0)} 💰 —`,"econ");
-  render(); checkEnd();
-}
-
-/* ====================== WIN / LOSE ====================== */
-function checkEnd(){
-  if(gameOver)return true;
-  if(terrOf(0).length===0){
-    gameOver=true; busy=false;
-    document.getElementById("m-title").textContent="💀 DEFEAT";
-    document.getElementById("m-title").style.color="#ff4d6d";
-    document.getElementById("m-text").innerHTML=`Azuria has been erased from history on turn ${turn}.<br>The world will remember your stand.`;
-    document.getElementById("modal").classList.add("show");
-    return true;
-  }
-  if(nations.every(n=>n.isPlayer||!n.alive)){
-    gameOver=true; busy=false;
-    document.getElementById("m-title").textContent="👑 TOTAL VICTORY";
-    document.getElementById("m-title").style.color="#ffd24a";
-    document.getElementById("m-text").innerHTML=`Every banner on the map is yours.<br>Azuria rules the world after ${turn} turns of war.`;
-    document.getElementById("modal").classList.add("show");
-    return true;
-  }
-  return false;
-}
-
-/* ====================== BOOT ====================== */
-document.getElementById("endturn").addEventListener("click",()=>{if(!busy&&!gameOver){selected=null;aiTurn();}});
-genMap(); initNations(); render();
-log(`👑 Welcome, Commander of <b style="color:#38b6ff">Azuria</b>. Conquer the world — or unite it.`,"good");
-log(`⚔ Attacks now open <b>FRONTS</b>: battles grind on every turn. Reinforce them, fortify your borders, and out-research your rivals.`,"event");
-log(`Tip: befriend a nation with 🎁 gifts, then propose an 🤝 alliance. Allies join battles on your side!`,"diplo");
+init();
 </script>
 </body>
 </html>
